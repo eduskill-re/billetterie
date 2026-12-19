@@ -4,8 +4,9 @@
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var tickets = [];
 var memOnly = false;
-var COLORS = [['#1e3a8a', '#3b82f6'], ['#7c2d12', '#ea580c'], ['#14532d', '#22c55e'], ['#581c87', '#a855f7'],
-  ['#7f1d1d', '#ef4444'], ['#134e4a', '#14b8a6'], ['#3f3f46', '#a1a1aa'], ['#831843', '#ec4899']];
+/* couleurs de la charte LHCA 2026 : [haut, bas, couleur du texte] */
+var COLORS = [['#324A7A', '#273961', '#fff'], ['#C2294B', '#AE1E3E', '#fff'], ['#2A92CC', '#1E7FB5', '#fff'], ['#8F5A40', '#7A4A33', '#fff'],
+  ['#4D5A73', '#3E4A61', '#fff'], ['#F7C52E', '#F2B705', '#1F2A44'], ['#FFF8F0', '#FBF1E6', '#1F2A44']];
 var STOP = '1100011101011';
 var MONTHS = { janvier: 1, 'février': 2, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, 'août': 8, aout: 8,
   septembre: 9, octobre: 10, novembre: 11, 'décembre': 12, decembre: 12 };
@@ -167,8 +168,19 @@ function codeHtml(t) {
 }
 
 /* ---------- affichage ---------- */
-function bg(t) { var c = COLORS[(t.color || 0) % COLORS.length]; return 'background:linear-gradient(150deg,' + c[0] + ',' + c[1] + ')'; }
-function subline(t) { return [t.name, t.place ? 'Place ' + t.place : ''].filter(Boolean).join(' · '); }
+function pal(t) { return COLORS[(t.color || 0) % COLORS.length]; }
+function isLight(t) { return pal(t)[2] !== '#fff'; }
+function bg(t) { var c = pal(t); return 'background:linear-gradient(165deg,' + c[0] + ',' + c[1] + ');color:' + c[2]; }
+function field(label, value, cls) {
+  return value ? '<div class="' + (cls || '') + '"><span class="lab">' + esc(label) + '</span><span class="val">' + esc(value) + '</span></div>' : '';
+}
+function cardHtml(t) {
+  var past = isPast(t);
+  return '<button class="card' + (past ? ' past' : '') + (isLight(t) ? ' light' : '') + '" style="' + bg(t) + '" data-open="' + t.id + '">' +
+    '<div class="head"><div class="t">' + esc(t.title || 'Billet') + '</div><div class="d">' + esc(shortDate(t.date)) + '</div></div>' +
+    '<div class="meta">' + field('Place', t.place) + field('Nom', t.name) +
+    (past ? '<span class="tag">Passé</span>' : (t.code && t.code.text ? '' : '<span class="tag">Code non lu</span>')) + '</div></button>';
+}
 
 function render() {
   var list = $('#list');
@@ -177,36 +189,82 @@ function render() {
     list.innerHTML = '<div class="empty"><h2>Aucun billet</h2><p>Importe le PDF d’un billet, ou une capture d’écran.</p><button class="btn" data-act="add">Ajouter un billet</button></div>';
     return;
   }
-  var html = '<div class="stack">';
-  ordered().forEach(function (t) {
-    var past = isPast(t);
-    html += '<button class="card' + (past ? ' past' : '') + '" style="' + bg(t) + '" data-open="' + t.id + '">' +
-      '<div class="t">' + esc(t.title || 'Billet') + '</div>' +
-      '<div class="s">' + esc(subline(t)) + '</div>' +
-      (past ? '<span class="tag">Passé</span>' : (t.code && t.code.text ? '' : '<span class="tag">Code non lu</span>')) +
-      '<div class="d">' + esc(shortDate(t.date)) + '</div></button>';
-  });
-  list.innerHTML = html + '</div>';
+  var all = ordered(), up = all.filter(function (t) { return !isPast(t); }), past = all.filter(isPast);
+  var html = '';
+  if (up.length) html += '<div class="stack">' + up.map(cardHtml).join('') + '</div>';
+  if (past.length) html += '<div class="section">Billets passés</div><div class="stack">' + past.map(cardHtml).join('') + '</div>';
+  list.innerHTML = html;
 }
 
-function closeSheet() { $('#sheetHost').innerHTML = ''; }
+var lock = null;
+function keepAwake(on) {
+  try {
+    if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () {});
+    else if (!on && lock) { lock.release(); lock = null; }
+  } catch (e) {}
+}
+function closeSheet() { $('#sheetHost').innerHTML = ''; keepAwake(false); }
 function sheet(inner) {
-  $('#sheetHost').innerHTML = '<div class="shade" data-shade="1"><div class="sheet">' + inner + '</div></div>';
+  $('#sheetHost').innerHTML = '<div class="shade" data-shade="1"><div class="sheet"><div class="grab"></div>' + inner + '</div></div>';
+}
+function closeDetail() {
+  var d = $('#detail');
+  if (!d) { closeSheet(); return; }
+  keepAwake(false);
+  d.style.transform = ''; d.style.transition = '';
+  d.classList.add('out');
+  setTimeout(function () { var h = $('#sheetHost'); if (h && h.contains(d)) h.innerHTML = ''; }, 230);
 }
 
 function openDetail(id) {
   var t = tickets.find(function (x) { return x.id === id; });
   if (!t) return;
-  var host = $('#sheetHost');
-  host.innerHTML = '<div class="detail"><div class="dbar"><button data-act="closeDetail">Terminé</button></div>' +
-    '<div class="big"><div class="bighead" style="' + bg(t) + '"><div class="t">' + esc(t.title || 'Billet') + '</div>' +
-    (subline(t) ? '<div class="s">' + esc(subline(t)) + '</div>' : '') +
-    (t.date ? '<div class="d">' + esc(fmtDate(t.date)) + '</div>' : '') + '</div>' +
-    '<div class="bigcode">' + codeHtml(t) + '</div></div>' +
-    '<p class="tip">Monte la luminosité de l’écran avant de passer au contrôle.</p>' +
-    '<div class="group"><button class="row" data-act="full" data-id="' + t.id + '">Voir le billet complet</button>' +
+  $('#sheetHost').innerHTML = '<div class="detail" id="detail"><div class="dbar"><button data-act="closeDetail">Terminé</button></div>' +
+    '<div class="pass"><div class="inner" id="inner">' +
+    '<div class="face front' + (isLight(t) ? ' light' : '') + '" style="' + bg(t) + '"><div class="top2"><div class="t">' + esc(t.title || 'Billet') + '</div>' +
+    '<button class="info" data-act="flip" aria-label="Plus d’infos">i</button></div>' +
+    '<div class="fields">' + field('Date', t.date ? fmtDate(t.date) : '', 'wide') + field('Place', t.place) + field('Nom', t.name) + '</div>' +
+    '<div class="codebox">' + codeHtml(t) + '</div></div>' +
+    '<div class="face back"><h4>' + esc(t.title || 'Billet') + '</h4><div class="group">' +
+    '<button class="row" data-act="full" data-id="' + t.id + '">Voir le billet complet</button>' +
+    (t.pdf ? '<button class="row" data-act="pdf" data-id="' + t.id + '">Ouvrir ou imprimer le PDF<small>Le fichier d’origine, tel que reçu</small></button>' : '') +
     '<button class="row" data-act="edit" data-id="' + t.id + '">Modifier</button>' +
-    '<button class="row red" data-act="del" data-id="' + t.id + '">Supprimer</button></div></div>';
+    '<button class="row red" data-act="del" data-id="' + t.id + '">Supprimer</button></div>' +
+    '<button class="cancel" data-act="flip">Retour au billet</button></div></div></div>' +
+    '<p class="tip">L’écran reste allumé. Monte la luminosité avant le contrôle.</p></div>';
+  keepAwake(true);
+  var d = $('#detail'), y0 = null, dy = 0;
+  d.addEventListener('touchstart', function (e) { y0 = d.scrollTop <= 0 ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+  d.addEventListener('touchmove', function (e) {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy > 0) { d.style.transition = 'none'; d.style.transform = 'translateY(' + (dy * 0.9) + 'px)'; }
+  }, { passive: true });
+  d.addEventListener('touchend', function () {
+    if (y0 === null) return;
+    if (dy > 110) closeDetail(); else { d.style.transition = 'transform .25s'; d.style.transform = ''; }
+    y0 = null;
+  }, { passive: true });
+}
+
+async function openPdf(id) {
+  var t = tickets.find(function (x) { return x.id === id; });
+  if (!t || !t.pdf) return;
+  try {
+    var blob = await (await fetch(t.pdf)).blob();
+    var file = new File([blob], t.pdfName || 'billet.pdf', { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+    var u = URL.createObjectURL(blob);
+    if (!window.open(u, '_blank')) location.href = u;
+  } catch (e) { if (e && e.name === 'AbortError') return; toast('Impossible d’ouvrir le PDF'); }
+}
+function fileToDataUrl(file) {
+  return new Promise(function (res, rej) {
+    var r = new FileReader();
+    r.onload = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+    r.readAsDataURL(file);
+  });
 }
 
 function viewFull(id) {
@@ -248,14 +306,14 @@ function saveEdit(id) {
 
 function menuSheet() {
   sheet('<h3>Billetterie</h3>' +
-    '<button class="row" data-act="backup">Sauvegarder mes billets<small>Crée un fichier à garder (Fichiers, iCloud)</small></button>' +
-    '<button class="row" data-act="restore">Restaurer une sauvegarde<small>Recharge un fichier de sauvegarde</small></button>' +
+    '<div class="group"><button class="row" data-act="backup">Sauvegarder mes billets<small>Crée un fichier à garder (Fichiers, iCloud)</small></button>' +
+    '<button class="row" data-act="restore">Restaurer une sauvegarde<small>Recharge un fichier de sauvegarde</small></button></div>' +
     '<button class="cancel" data-act="closeSheet">Fermer</button>');
 }
 function addSheet() {
   sheet('<h3>Ajouter un billet</h3>' +
-    '<button class="row" data-act="pick">Importer un PDF ou une image<small>Le code-barres est lu automatiquement</small></button>' +
-    '<button class="row" data-act="manual">Saisir à la main<small>Titre, place, numéro du code</small></button>' +
+    '<div class="group"><button class="row" data-act="pick">Importer un PDF ou une image<small>Le code-barres est lu automatiquement</small></button>' +
+    '<button class="row" data-act="manual">Saisir à la main<small>Titre, place, numéro du code</small></button></div>' +
     '<button class="cancel" data-act="closeSheet">Annuler</button>');
 }
 
@@ -394,14 +452,17 @@ async function importFiles(files) {
   try {
     for (var i = 0; i < files.length; i++) {
       var f = files[i], list;
+      var isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name), pdfUrl = null;
       try {
-        list = (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) ? await importPdf(f) : await importImage(f);
+        if (isPdf) pdfUrl = await fileToDataUrl(f);
+        list = isPdf ? await importPdf(f) : await importImage(f);
       } catch (e) { toast('Impossible de lire « ' + f.name + ' »'); continue; }
       for (var j = 0; j < list.length; j++) {
         var r = list[j];
         var dup = r.code && tickets.some(function (t) { return t.code && t.code.text === r.code.text; });
         if (dup) continue;
         var t = { id: uid(), created: Date.now() + added, color: tickets.length + added, title: r.title, name: r.name, place: r.place, date: r.date, code: r.code, img: r.img };
+        if (pdfUrl) { t.pdf = pdfUrl; t.pdfName = f.name; }
         await saveT(t);
         added++;
         if (!r.code) unread++;
@@ -449,10 +510,12 @@ document.addEventListener('click', function (e) {
   var act = el.dataset.act, id = el.dataset.id;
   if (act === 'add') addSheet();
   else if (act === 'closeSheet') closeSheet();
-  else if (act === 'closeDetail') closeSheet();
+  else if (act === 'closeDetail') closeDetail();
+  else if (act === 'flip') { var inn = $('#inner'); if (inn) inn.classList.toggle('flipped'); }
   else if (act === 'pick') { closeSheet(); $('#fileIn').click(); }
   else if (act === 'manual') editSheet(null);
   else if (act === 'full') viewFull(id);
+  else if (act === 'pdf') openPdf(id);
   else if (act === 'closeViewer') { var v = $('#viewer'); if (v) v.remove(); }
   else if (act === 'edit') editSheet(id);
   else if (act === 'saveEdit') saveEdit(id || null);
@@ -481,5 +544,5 @@ loadAll().then(function () {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
-window.__billetterie = { importFiles: importFiles, tickets: function () { return tickets; } };
+window.__billetterie = { importFiles: importFiles, tickets: function () { return tickets; }, render: render, open: openDetail };
 })();
