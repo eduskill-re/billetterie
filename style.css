@@ -131,3 +131,14 @@ svg{fill:currentColor;stroke:currentColor}
 .toast{background:#273961}
 .card .head,.card .meta{z-index:1}
 .card{isolation:isolate}
+
+/* la pochette de l'icône, à l'intérieur de l'appli */
+.card .meta{bottom:30px}
+.pocket{position:relative;z-index:2;margin:-18px -2px 0;height:84px;border-radius:26px 26px 30px 30px;background:linear-gradient(#FFFAF3,#F6E7D6);color:#7A4A33;
+  box-shadow:0 -7px 16px rgba(14,23,48,.3),0 2px 8px rgba(14,23,48,.15)}
+.pocket::before{content:"";position:absolute;left:20px;right:20px;top:22px;border-top:3px dotted rgba(122,74,51,.38)}
+.pocket .count{position:absolute;left:22px;top:42px;font:700 11px Lato,sans-serif;letter-spacing:.7px;text-transform:uppercase}
+.pocket .tab{position:absolute;right:0;top:36px;width:58px;height:38px;border-radius:19px 0 0 19px;background:#7A4A33}
+.pocket .tab::after{content:"";position:absolute;left:15px;top:12px;width:14px;height:14px;border-radius:50%;background:#FBF1E6}
+.wallet{display:block;width:150px;height:auto;margin:0 auto 22px}
+.empty{padding-top:56px}

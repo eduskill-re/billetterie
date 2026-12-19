@@ -1,4 +1,4 @@
-var CACHE = 'billetterie-v3';
+var CACHE = 'billetterie-v4';
 var FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'fonts/poppins-latin-800-normal.woff2', 'fonts/poppins-latin-600-normal.woff2', 'fonts/lato-latin-400-normal.woff2', 'fonts/lato-latin-700-normal.woff2',
   'vendor/pdf.min.js', 'vendor/pdf.worker.min.js', 'vendor/zxing.min.js', 'vendor/qrcode.js', 'vendor/c128-table.js'];

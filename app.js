@@ -182,16 +182,27 @@ function cardHtml(t) {
     (past ? '<span class="tag">Passé</span>' : (t.code && t.code.text ? '' : '<span class="tag">Code non lu</span>')) + '</div></button>';
 }
 
+var WALLET = '<svg class="wallet" viewBox="120 150 785 745" aria-hidden="true">' +
+  '<rect x="182" y="170" width="660" height="440" rx="60" fill="#7A4A33"/><rect x="222" y="214" width="170" height="24" rx="12" fill="#fff" opacity=".55"/>' +
+  '<rect x="182" y="272" width="660" height="440" rx="60" fill="#F2B705"/><rect x="222" y="316" width="170" height="24" rx="12" fill="#1F2A44" opacity=".4"/>' +
+  '<rect x="182" y="374" width="660" height="440" rx="60" fill="#1E7FB5"/><rect x="222" y="418" width="170" height="24" rx="12" fill="#fff" opacity=".6"/>' +
+  '<path d="M122 640 Q122 580 182 580 H842 Q902 580 902 640 V800 Q902 884 818 884 H206 Q122 884 122 800 Z" fill="#FBF1E6"/>' +
+  '<path d="M176 640 H848" stroke="#7A4A33" stroke-opacity=".38" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 22"/>' +
+  '<rect x="742" y="690" width="160" height="104" rx="52" fill="#7A4A33"/><circle cx="822" cy="742" r="20" fill="#FBF1E6"/></svg>';
+function pocketHtml(n) {
+  return '<div class="pocket"><span class="count">' + n + (n > 1 ? ' billets' : ' billet') + '</span><span class="tab"></span></div>';
+}
+
 function render() {
   var list = $('#list');
   showBanner();
   if (!tickets.length) {
-    list.innerHTML = '<div class="empty"><h2>Aucun billet</h2><p>Importe le PDF d’un billet, ou une capture d’écran.</p><button class="btn" data-act="add">Ajouter un billet</button></div>';
+    list.innerHTML = '<div class="empty">' + WALLET + '<h2>Aucun billet</h2><p>Importe le PDF d’un billet, ou une capture d’écran.</p><button class="btn" data-act="add">Ajouter un billet</button></div>';
     return;
   }
   var all = ordered(), up = all.filter(function (t) { return !isPast(t); }), past = all.filter(isPast);
   var html = '';
-  if (up.length) html += '<div class="stack">' + up.map(cardHtml).join('') + '</div>';
+  if (up.length) html += '<div class="stack">' + up.map(cardHtml).join('') + pocketHtml(up.length) + '</div>';
   if (past.length) html += '<div class="section">Billets passés</div><div class="stack">' + past.map(cardHtml).join('') + '</div>';
   list.innerHTML = html;
 }
