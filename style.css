@@ -142,3 +142,10 @@ svg{fill:currentColor;stroke:currentColor}
 .pocket .tab::after{content:"";position:absolute;left:15px;top:12px;width:14px;height:14px;border-radius:50%;background:#FBF1E6}
 .wallet{display:block;width:150px;height:auto;margin:0 auto 22px}
 .empty{padding-top:56px}
+
+/* le nom de la personne visible sur chaque carte de la pile */
+.card .head{display:block}
+.card .t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+.card .row2{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:4px}
+.card .n{font:700 14px Lato,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.card .row2 .d{max-width:none;flex:none;font-size:12px}

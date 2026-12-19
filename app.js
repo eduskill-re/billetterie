@@ -177,8 +177,8 @@ function field(label, value, cls) {
 function cardHtml(t) {
   var past = isPast(t);
   return '<button class="card' + (past ? ' past' : '') + (isLight(t) ? ' light' : '') + '" style="' + bg(t) + '" data-open="' + t.id + '">' +
-    '<div class="head"><div class="t">' + esc(t.title || 'Billet') + '</div><div class="d">' + esc(shortDate(t.date)) + '</div></div>' +
-    '<div class="meta">' + field('Place', t.place) + field('Nom', t.name) +
+    '<div class="head"><div class="t">' + esc(t.title || 'Billet') + '</div><div class="row2"><span class="n">' + esc(t.name) + '</span><span class="d">' + esc(shortDate(t.date)) + '</span></div></div>' +
+    '<div class="meta">' + field('Place', t.place) +
     (past ? '<span class="tag">Passé</span>' : (t.code && t.code.text ? '' : '<span class="tag">Code non lu</span>')) + '</div></button>';
 }
 
